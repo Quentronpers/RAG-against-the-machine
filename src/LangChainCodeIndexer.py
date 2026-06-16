@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/12 11:43:59 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/16 13:48:33 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/16 13:51:13 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -125,4 +125,3 @@ class LangChainCodeIndexer:
         self.retriever = BM25Retriever.from_documents(chunks)
         with open(self.index_save_path, "wb") as f:
             pickle.dump(self.retriever, f)
-
