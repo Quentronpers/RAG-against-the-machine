@@ -6,11 +6,13 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/12 11:43:59 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/16 13:51:13 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/17 09:28:50 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
 import pickle
+import logging
+from typing import Optional
 from langchain_core.documents import Document
 from langchain_community.document_loaders.generic import GenericLoader
 from langchain_community.document_loaders.parsers import LanguageParser
@@ -27,7 +29,9 @@ class LangChainCodeIndexer:
     language-aware chunking, build a BM25 index in memory,
     and persist it to disk.
     """
-    def __init__(self, repo_path: str, index_save_path: str):
+    def __init__(self, repo_path: str,
+                 index_save_path: str,
+                 max_chunk_size: int = 2000) -> None:
         """
         Initializes the indexer with repository and index paths.
 
@@ -36,9 +40,10 @@ class LangChainCodeIndexer:
             index_save_path (str): The file path where the BM25 index (pickle)
             will be saved.
         """
-        self.repo_path = repo_path
-        self.index_save_path = index_save_path
-        self.retriever = None
+        self.repo_path: str = repo_path
+        self.index_save_path: str = index_save_path
+        self.max_chunk_size: int = max_chunk_size
+        self.retriever: Optional[BM25Retriever] = None
 
     def ingest_repository(self):
         """
@@ -48,7 +53,8 @@ class LangChainCodeIndexer:
         documents: list[Document] = self._load_documents()
 
         print("2. Content chunking...")
-        chunks = self._chunk_documents(documents)
+        chunks: list[Document] = self._chunk_documents(documents,
+                                                       self.max_chunk_size)
 
         print("3. Creation of the BM25 index...")
         self._build_and_save_bm25(chunks)
@@ -70,20 +76,23 @@ class LangChainCodeIndexer:
             "dockerfile", ".html", ".css", ".jinja", ".patch", ".txt"
             ]
 
-        loader = GenericLoader.from_filesystem(
-            path=self.repo_path,
-            show_progress=True,
-            glob="**/*",
-            suffixes=allowed_extensions,
-            parser=LanguageParser()
-        )
-        documents = loader.load()
+        try:
+            loader = GenericLoader.from_filesystem(
+                path=self.repo_path,
+                show_progress=True,
+                glob="**/*",
+                suffixes=allowed_extensions,
+                parser=LanguageParser()
+            )
+            documents: list[Document] = loader.load()
+            print(f"Loading complet : {len(documents)} valid files found.")
+            return documents
+        except Exception as e:
+            logging.error(f"Failed to load documents: {e}")
+            return []
 
-        print(f"Loading complet : {len(documents)} valid files found.")
-
-        return documents
-
-    def _chunk_documents(self, documents: list[Document]) -> list:
+    def _chunk_documents(self, documents: list[Document],
+                         max_chunk_size: int = 2000) -> list:
         """
         Splits the loaded documents into smaller chunks based on syntax.
 
@@ -94,24 +103,43 @@ class LangChainCodeIndexer:
             list: A list of chunked Document objects.
         """
         chunks = []
+
         generic_splitter = RecursiveCharacterTextSplitter(
-            chunk_size=1500,
-            chunk_overlap=150
+            chunk_size=max_chunk_size,
+            chunk_overlap=150,
+            add_start_index=True
         )
+
         for doc in documents:
             language = doc.metadata.get("language", "Unknown")
+            current_chunks = []
+
             if language != "Unknown":
                 try:
-                    splitter = RecursiveCharacterTextSplitter.\
-                        from_language(language)
-                    chunk = splitter.split_documents([doc])
-                    chunks.extend(chunk)
+                    splitter = RecursiveCharacterTextSplitter.from_language(
+                        language=language,
+                        chunk_size=max_chunk_size,
+                        chunk_overlap=150,
+                        add_start_index=True
+                    )
+                    current_chunks = splitter.split_documents([doc])
                 except ValueError:
-                    chunk = generic_splitter.split_documents([doc])
-                    chunks.extend(chunk)
+                    current_chunks = generic_splitter.split_documents([doc])
             else:
-                chunk = generic_splitter.split_documents([doc])
-                chunks.extend(chunk)
+                current_chunks = generic_splitter.split_documents([doc])
+
+            for chunk in current_chunks:
+                start_idx = chunk.metadata.get("start_index", 0)
+
+                chunk.metadata["first_character_index"] = \
+                    start_idx
+                chunk.metadata["last_character_index"] = \
+                    start_idx + len(chunk.page_content)
+                chunk.metadata["file_path"] = \
+                    chunk.metadata.get("source", "Unknown")
+
+                chunks.append(chunk)
+
         return chunks
 
     def _build_and_save_bm25(self, chunks: list):
@@ -122,6 +150,15 @@ class LangChainCodeIndexer:
         Args:
             chunks (list): The list of chunked Document objects.
         """
-        self.retriever = BM25Retriever.from_documents(chunks)
-        with open(self.index_save_path, "wb") as f:
-            pickle.dump(self.retriever, f)
+        if not chunks:
+            logging.warning("No chunks provided to build the index.")
+            return
+
+        try:
+            self.retriever = BM25Retriever.from_documents(chunks)
+            with open(self.index_save_path, "wb") as f:
+                pickle.dump(self.retriever, f)
+        except IOError as e:
+            logging.error(f"Failed to write the index to disk: {e}")
+        except Exception as e:
+            logging.error(f"Unexpected error during index creation: {e}")

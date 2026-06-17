@@ -6,15 +6,16 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/16 14:53:14 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/16 14:55:16 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/17 09:18:58 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
 import pickle
+from langchain_community.retrievers import BM25Retriever
 
 class RetrievalSystem:
     """
-    Système de recherche pour récupérer les snippets pertinents 
+    Système de recherche pour récupérer les snippets pertinents
     à partir de l'index BM25 sauvegardé.
     """
 
@@ -22,7 +23,8 @@ class RetrievalSystem:
         """
         Charge l'index BM25 depuis le disque.
         """
-        self.index = pickle.load(index_path)
+        with open(index_path, "rb") as f:
+            self.dbindex: BM25Retriever = pickle.load(f)
 
 
     def search(self, query: str, k: int = 5) -> list[dict]:
@@ -37,9 +39,12 @@ class RetrievalSystem:
             list[dict]: Liste de dictionnaires contenant le chemin du fichier,
                         les indices (first/last character) et le contenu.
         """
-        # TODO: 
+        revelant_docs = self.dbindex.invoke(query, k)
+        for d in revelant_docs:
+            
+        # TODO:
         # 1. Prétraiter la requête (tokenisation si nécessaire).
         # 2. Utiliser le retriever chargé pour obtenir les scores.
-        # 3. Formater les résultats pour inclure les métadonnées requises 
+        # 3. Formater les résultats pour inclure les métadonnées requises
         #    (chemin, indices).
         return []
