@@ -6,12 +6,17 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/16 14:53:14 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/17 09:18:58 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/17 10:12:43 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
 import pickle
+import logging
+from typing import Optional
 from langchain_community.retrievers import BM25Retriever
+from langchain_core.documents import Document
+from .models import InternalSearchResult
+
 
 class RetrievalSystem:
     """
@@ -23,11 +28,18 @@ class RetrievalSystem:
         """
         Charge l'index BM25 depuis le disque.
         """
-        with open(index_path, "rb") as f:
-            self.dbindex: BM25Retriever = pickle.load(f)
+        self.dbindex: Optional[BM25Retriever] = None
 
+        try:
+            with open(index_path, "rb") as f:
+                self.dbindex = pickle.load(f)
+            logging.info(f"Successfully loaded index from {index_path}")
+        except FileNotFoundError:
+            logging.error(f"Index file not found at {index_path}")
+        except Exception as e:
+            logging.error(f"Failed to load the index: {e}")
 
-    def search(self, query: str, k: int = 5) -> list[dict]:
+    def search(self, query: str, k: int = 5) -> list[InternalSearchResult]:
         """
         Recherche les k fragments les plus pertinents pour une requête donnée.
 
@@ -39,12 +51,32 @@ class RetrievalSystem:
             list[dict]: Liste de dictionnaires contenant le chemin du fichier,
                         les indices (first/last character) et le contenu.
         """
-        revelant_docs = self.dbindex.invoke(query, k)
-        for d in revelant_docs:
-            
-        # TODO:
-        # 1. Prétraiter la requête (tokenisation si nécessaire).
-        # 2. Utiliser le retriever chargé pour obtenir les scores.
-        # 3. Formater les résultats pour inclure les métadonnées requises
-        #    (chemin, indices).
-        return []
+        if self.dbindex is None:
+            logging.error("Cannot perform search: Index is not loaded.")
+            return []
+
+        self.dbindex.k = k
+
+        try:
+            retrieved_docs: list[Document] = self.dbindex.invoke(query)
+
+            results: list[InternalSearchResult] = []
+
+            for doc in retrieved_docs:
+                result_entry = InternalSearchResult(
+                    file_path=str(doc.metadata.get("file_path", "Unknown")),
+                    first_character_index=int(doc.metadata
+                                              .get("first_character_index",
+                                                   0)),
+                    last_character_index=int(doc.metadata
+                                             .get("last_character_index",
+                                                  0)),
+                    snippet=str(doc.page_content)
+                )
+                results.append(result_entry)
+
+            return results
+
+        except Exception as e:
+            logging.error(f"An error occurred during the search: {e}")
+            return []
