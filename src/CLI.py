@@ -6,12 +6,13 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 09:50:13 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/17 13:22:18 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/18 09:47:13 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
 import os
 from tqdm import tqdm
+from .tools import check_overlap
 from .LangChainCodeIndexer import LangChainCodeIndexer
 from .RetrievalSystem import RetrievalSystem
 from .AnswerGenerator import AnswerGenerator
@@ -30,7 +31,10 @@ class RAGCLI:
         These paths should match your project structure.
         """
         self.repo_path = "vllm-0.10.1"
-        self.index_path = "data/index/db_indexs"
+        self.processed_data_dir = "data/processed/"
+        self.index_file_path = os.path.join(self.processed_data_dir,
+                                            "bm25_index",
+                                            "index.pkl")
 
     def index(self, max_chunk_size: int = 2000) -> None:
         """
@@ -41,7 +45,7 @@ class RAGCLI:
         """
         print(f"Starting indexing with max_chunk_size={max_chunk_size}...")
         indexer = LangChainCodeIndexer(self.repo_path,
-                                       self.index_path,
+                                       self.processed_data_dir,
                                        max_chunk_size)
         indexer.ingest_repository()
 
@@ -54,7 +58,7 @@ class RAGCLI:
             query (str): The question to search for in the codebase.
             k (int): Number of snippets to retrieve.
         """
-        retriever = RetrievalSystem(self.index_path)
+        retriever = RetrievalSystem(self.index_file_path)
 
         raw_results = retriever.search(query, k=k)
 
@@ -89,7 +93,7 @@ class RAGCLI:
             query (str): The question to answer.
             k (int): Number of snippets to retrieve for context.
         """
-        retriever = RetrievalSystem(self.index_path)
+        retriever = RetrievalSystem(self.index_file_path)
         raw_results = retriever.search(query, k=k)
 
         sources: list[MinimalSource] = []
@@ -136,7 +140,7 @@ class RAGCLI:
             print(f"Error loading dataset: {e}")
             return
 
-        retriever = RetrievalSystem(self.index_path)
+        retriever = RetrievalSystem(self.index_file_path)
         all_search_results: list[MinimalSearchResults] = []
 
         print(f"Processing {len(dataset.rag_questions)} "
@@ -176,3 +180,164 @@ class RAGCLI:
             f.write(final_output.model_dump_json(indent=2))
 
         print(f"Saved student_search_results to {save_path}")
+
+    def answer_dataset(self,
+                       student_search_results_path: str,
+                       save_directory: str =
+                       "data/output/search_results_and_answer") -> None:
+        """
+        Read search results, reconstruct text context from file indices,
+        and generate LLM answers for the entire dataset.
+
+        Args:
+            student_search_results_path (str): Path to the JSON
+            containing search results.
+            save_directory (str): Directory to save the final answers JSON.
+        """
+        try:
+            with open(student_search_results_path, "r", encoding="utf-8") as f:
+                search_data = StudentSearchResults.\
+                    model_validate_json(f.read())
+        except Exception as e:
+            print(f"Error loading search results: {e}")
+            return
+
+        print(f"Loaded {len(search_data.search_results)} questions from "
+              f"{student_search_results_path}")
+
+        generator = AnswerGenerator()
+        all_answers: list[MinimalAnswer] = []
+
+        for item in tqdm(search_data.search_results,
+                         desc="Generating answers",
+                         unit="q"):
+            context_snippets: list[str] = []
+
+            for source in item.retrieved_sources:
+                try:
+                    real_file_path = os.path.join(self.repo_path,
+                                                  source.file_path)
+                    with open(real_file_path,
+                              "r",
+                              encoding="utf-8") as src_file:
+                        content = src_file.read()
+                        snippet = content[source.first_character_index:source.
+                                          last_character_index]
+                        context_snippets.append(snippet)
+                except Exception as e:
+                    print(f"Warning: Could not read {source.file_path} - {e}")
+
+            final_answer_text = generator.generate_answer(item.question,
+                                                          context_snippets)
+
+            single_answer = MinimalAnswer(
+                question_id=item.question_id,
+                question=item.question,
+                retrieved_sources=item.retrieved_sources,
+                answer=final_answer_text
+            )
+            all_answers.append(single_answer)
+
+        final_output = StudentSearchResultsAndAnswer(
+            search_results=all_answers,
+            k=search_data.k
+        )
+
+        os.makedirs(save_directory, exist_ok=True)
+        filename = os.path.basename(student_search_results_path)
+        save_path = os.path.join(save_directory, filename)
+
+        with open(save_path, "w", encoding="utf-8") as f:
+            f.write(final_output.model_dump_json(indent=2))
+
+        print(f"Saved student_search_results_and_answer to {save_path}")
+
+    def evaluate(self, student_answer_path: str,
+                 dataset_path: str,
+                 k: int = 10,
+                 max_context_length: int = 2000) -> None:
+        """
+        Evaluate search results against ground truth
+        annotations using Recall@k.
+
+        Args:
+            student_answer_path (str): Path to the generated search
+            results JSON.
+            dataset_path (str): Path to the ground truth
+            AnsweredQuestions JSON.
+            k (int): The k value to evaluate up to.
+            max_context_length (int): Maximum chunk size used.
+        """
+        try:
+            with open(student_answer_path, "r", encoding="utf-8") as f:
+                student_data = StudentSearchResults.\
+                    model_validate_json(f.read())
+        except Exception as e:
+            print(f"Error loading student results: {e}")
+            return
+
+        try:
+            with open(dataset_path, "r", encoding="utf-8") as f:
+                ground_truth = RagDataset.model_validate_json(f.read())
+        except Exception as e:
+            print(f"Error loading ground truth dataset: {e}")
+            return
+
+        truth_dict = {q.question_id: q for q in ground_truth.rag_questions
+                      if hasattr(q, 'sources')}
+
+        print("Student data is valid: True")
+        print(f"Total number of questions: {len(student_data.search_results)}")
+        print(f"Total number of questions with sources: {len(truth_dict)}")
+        print("Total number of questions with student sources: "
+              f"{len(student_data.search_results)}")
+        print("Evaluation Results")
+        print(f"Questions evaluated: {len(student_data.search_results)}")
+
+        k_values = [1, 3, 5, 10]
+
+        for current_k in k_values:
+            if current_k > k:
+                continue
+
+            total_score = 0.0
+
+            for student_res in student_data.search_results:
+                q_id = student_res.question_id
+                if q_id not in truth_dict:
+                    continue
+
+                expected_sources = truth_dict[q_id].sources
+                if not expected_sources:
+                    continue
+
+                top_k_retrieved = student_res.retrieved_sources[:current_k]
+
+                sources_found = 0
+
+                for exp_src in expected_sources:
+                    found = False
+                    for ret_src in top_k_retrieved:
+                        retrieved_length = ret_src.last_character_index - \
+                            ret_src.first_character_index
+                        if retrieved_length > max_context_length:
+                            continue
+                        if exp_src.file_path == ret_src.file_path:
+                            if check_overlap(
+                                ret_src.first_character_index,
+                                ret_src.last_character_index,
+                                exp_src.first_character_index,
+                                exp_src.last_character_index
+                            ):
+                                found = True
+                                break
+                    if found:
+                        sources_found += 1
+
+                question_score = sources_found / len(expected_sources)
+                total_score += question_score
+
+            recall_at_k = total_score / len(student_data.search_results)
+
+            formatted_k = f"{current_k:02d}"
+            print(f"Recall@{formatted_k}: {recall_at_k:.3f}")

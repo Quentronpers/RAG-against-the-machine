@@ -217,4 +217,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-db_indexs
+data/output/search_results
+data/output/search_results_and_answer
+data/processed/bm25_index
+data/processed/chunks

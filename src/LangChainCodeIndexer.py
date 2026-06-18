@@ -6,12 +6,13 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/12 11:43:59 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/17 09:28:50 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/18 10:30:36 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
 import pickle
 import logging
+import os
 from typing import Optional
 from langchain_core.documents import Document
 from langchain_community.document_loaders.generic import GenericLoader
@@ -30,7 +31,7 @@ class LangChainCodeIndexer:
     and persist it to disk.
     """
     def __init__(self, repo_path: str,
-                 index_save_path: str,
+                 save_dir: str,
                  max_chunk_size: int = 2000) -> None:
         """
         Initializes the indexer with repository and index paths.
@@ -41,7 +42,7 @@ class LangChainCodeIndexer:
             will be saved.
         """
         self.repo_path: str = repo_path
-        self.index_save_path: str = index_save_path
+        self.save_dir: str = save_dir
         self.max_chunk_size: int = max_chunk_size
         self.retriever: Optional[BM25Retriever] = None
 
@@ -71,9 +72,7 @@ class LangChainCodeIndexer:
             objects containing text and metadata.
         """
         allowed_extensions = [
-            ".py", ".sh", ".json", ".md", ".env", ".toml", ".yml", ".yaml",
-            ".js", ".cmake", ".hpp", ".cu", ".h", ".cuh", ".cpp", ".inl",
-            "dockerfile", ".html", ".css", ".jinja", ".patch", ".txt"
+            ".py", ".md", ".txt"
             ]
 
         try:
@@ -135,9 +134,11 @@ class LangChainCodeIndexer:
                     start_idx
                 chunk.metadata["last_character_index"] = \
                     start_idx + len(chunk.page_content)
-                chunk.metadata["file_path"] = \
-                    chunk.metadata.get("source", "Unknown")
-
+                raw_path = chunk.metadata.get("source", "Unknown")
+                clean_path = raw_path
+                if raw_path.startswith(self.repo_path + "/"):
+                    clean_path = raw_path[len(self.repo_path) + 1:]
+                chunk.metadata["file_path"] = clean_path
                 chunks.append(chunk)
 
         return chunks
@@ -154,11 +155,25 @@ class LangChainCodeIndexer:
             logging.warning("No chunks provided to build the index.")
             return
 
+        index_dir = os.path.join(self.save_dir, "bm25_index")
+        chunks_dir = os.path.join(self.save_dir, "chunks")
+        os.makedirs(index_dir, exist_ok=True)
+        os.makedirs(chunks_dir, exist_ok=True)
+
         try:
+            chunks_path = os.path.join(chunks_dir, "chunks.pkl")
+            with open(chunks_path, "wb") as f:
+                pickle.dump(chunks, f)
+            logging.info(f"Successfully saved {len(chunks)} "
+                         f"chunks to {chunks_path}")
+
             self.retriever = BM25Retriever.from_documents(chunks)
-            with open(self.index_save_path, "wb") as f:
+            index_path = os.path.join(index_dir, "index.pkl")
+            with open(index_path, "wb") as f:
                 pickle.dump(self.retriever, f)
+            logging.info(f"Successfully saved BM25 index to {index_path}")
+
         except IOError as e:
-            logging.error(f"Failed to write the index to disk: {e}")
+            logging.error(f"Failed to write files to disk: {e}")
         except Exception as e:
-            logging.error(f"Unexpected error during index creation: {e}")
+            logging.error(f"Unexpected error during saving: {e}")

@@ -6,12 +6,13 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/16 14:53:14 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/17 10:12:43 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/18 10:23:46 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
 import pickle
 import logging
+import string
 from typing import Optional
 from langchain_community.retrievers import BM25Retriever
 from langchain_core.documents import Document
@@ -57,8 +58,18 @@ class RetrievalSystem:
 
         self.dbindex.k = k
 
+        stop_words = {"how", "to", "what", "is", "a", "the",
+                      "in", "of", "and", "for", "do", "can"}
+
+        clean_query = query.lower().translate(
+            str.maketrans('', '', string.punctuation))
+        filtered_words = [word for word in clean_query.split()
+                          if word not in stop_words]
+        optimized_query = " ".join(filtered_words)
+
         try:
-            retrieved_docs: list[Document] = self.dbindex.invoke(query)
+            retrieved_docs: list[Document] = self.dbindex.\
+                invoke(optimized_query)
 
             results: list[InternalSearchResult] = []
 

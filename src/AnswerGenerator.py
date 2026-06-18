@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 10:21:36 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/17 10:44:14 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/18 09:34:08 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -79,7 +79,7 @@ class AnswerGenerator:
 
             generated_ids = self.model.generate(
                 **model_inputs,
-                max_new_tokens=32768
+                max_new_tokens=512
             )
             output_ids = generated_ids[0][len(model_inputs.input_ids[0]):].\
                 tolist()
