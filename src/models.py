@@ -6,10 +6,11 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 09:40:07 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/17 10:19:19 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/17 13:00:01 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
+from typing import Union
 import uuid
 from pydantic import BaseModel, Field
 
@@ -64,3 +65,26 @@ class StudentSearchResultsAndAnswer(StudentSearchResults):
     and their generated answers.
     """
     search_results: list[MinimalAnswer]
+
+
+class UnansweredQuestion(BaseModel):
+    """
+    Represents a question without an answer yet.
+    """
+    question_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    question: str
+
+
+class AnsweredQuestion(UnansweredQuestion):
+    """
+    Represents a question that already has sources and an answer.
+    """
+    sources: list[MinimalSource]
+    answer: str
+
+
+class RagDataset(BaseModel):
+    """
+    Represents a dataset of RAG questions (answered or unanswered).
+    """
+    rag_questions: list[Union[AnsweredQuestion, UnansweredQuestion]]
