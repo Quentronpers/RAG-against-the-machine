@@ -6,13 +6,14 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/12 11:43:59 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/18 13:41:32 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/18 14:05:37 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
 import pickle
 import logging
 import os
+from .tools import custom_preprocess
 from typing import Optional
 from langchain_core.documents import Document
 from langchain_community.document_loaders.generic import GenericLoader
@@ -165,7 +166,10 @@ class LangChainCodeIndexer:
             logging.info(f"Successfully saved {len(chunks)} "
                          f"chunks to {chunks_path}")
 
-            self.retriever = BM25Retriever.from_documents(chunks)
+            self.retriever = BM25Retriever.from_documents(
+                chunks,
+                preprocess_func=custom_preprocess
+            )
             index_path = os.path.join(index_dir, "index.pkl")
             with open(index_path, "wb") as f:
                 pickle.dump(self.retriever, f)

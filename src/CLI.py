@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 09:50:13 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/18 13:32:23 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/18 14:15:36 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -215,8 +215,7 @@ class RAGCLI:
 
             for source in item.retrieved_sources:
                 try:
-                    real_file_path = os.path.join(self.repo_path,
-                                                  source.file_path)
+                    real_file_path = source.file_path
                     with open(real_file_path,
                               "r",
                               encoding="utf-8") as src_file:
@@ -336,6 +335,27 @@ class RAGCLI:
 
                 question_score = sources_found / len(expected_sources)
                 total_score += question_score
+
+                # ==========================================
+                # --- LE MOUCHARD DE DEBUG À AJOUTER ICI ---
+                # ==========================================
+                if current_k == 5 and question_score == 0:
+                    print("\n❌ ÉCHEC TOTAL SUR LA QUESTION : "
+                          f"'{student_res.question_str}'")
+
+                    print("\n🎯 CE QUE LA MOULINETTE ATTENDAIT :")
+                    for exp in expected_sources:
+                        print(f"  -> {exp.file_path} (Index: "
+                              f"{exp.first_character_index} à "
+                              f"{exp.last_character_index})")
+
+                    print("\n🤡 CE QUE BM25 A PROPOSÉ (Top 5) :")
+                    for ret in top_k_retrieved:
+                        print(f"  -> {ret.file_path} (Index: "
+                              f"{ret.first_character_index} à "
+                              f"{ret.last_character_index})")
+                    print("-" * 60)
+                # ==========================================
 
             recall_at_k = total_score / len(student_data.search_results)
 
