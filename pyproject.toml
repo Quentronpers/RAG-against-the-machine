@@ -22,4 +22,5 @@ dependencies = [
     "transformers>=5.11.0",
     "tree-sitter==0.21.3",
     "tree-sitter-languages>=1.10.2",
+    "types-tqdm>=4.68.0.20260608",
 ]
