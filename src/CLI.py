@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 09:50:13 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/18 09:47:13 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/18 13:32:23 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -30,7 +30,7 @@ class RAGCLI:
         Initialize default paths for the repository and the index.
         These paths should match your project structure.
         """
-        self.repo_path = "vllm-0.10.1"
+        self.repo_path = "data/raw/vllm-0.10.1"
         self.processed_data_dir = "data/processed/"
         self.index_file_path = os.path.join(self.processed_data_dir,
                                             "bm25_index",
@@ -73,7 +73,7 @@ class RAGCLI:
             )
 
         single_result = MinimalSearchResults(
-            question=query,
+            question_str=query,
             retrieved_sources=sources
         )
 
@@ -113,7 +113,7 @@ class RAGCLI:
         final_answer_text = generator.generate_answer(query, snippets_for_llm)
 
         single_result = MinimalAnswer(
-            question=query,
+            question_str=query,
             retrieved_sources=sources,
             answer=final_answer_text
         )
@@ -162,7 +162,7 @@ class RAGCLI:
 
             single_result = MinimalSearchResults(
                 question_id=item.question_id,
-                question=item.question,
+                question_str=item.question,
                 retrieved_sources=sources
             )
             all_search_results.append(single_result)
@@ -227,12 +227,12 @@ class RAGCLI:
                 except Exception as e:
                     print(f"Warning: Could not read {source.file_path} - {e}")
 
-            final_answer_text = generator.generate_answer(item.question,
+            final_answer_text = generator.generate_answer(item.question_str,
                                                           context_snippets)
 
             single_answer = MinimalAnswer(
                 question_id=item.question_id,
-                question=item.question,
+                question_str=item.question_str,
                 retrieved_sources=item.retrieved_sources,
                 answer=final_answer_text
             )

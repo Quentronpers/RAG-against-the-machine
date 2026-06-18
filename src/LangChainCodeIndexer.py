@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/12 11:43:59 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/18 10:30:36 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/18 13:41:32 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -135,10 +135,8 @@ class LangChainCodeIndexer:
                 chunk.metadata["last_character_index"] = \
                     start_idx + len(chunk.page_content)
                 raw_path = chunk.metadata.get("source", "Unknown")
-                clean_path = raw_path
-                if raw_path.startswith(self.repo_path + "/"):
-                    clean_path = raw_path[len(self.repo_path) + 1:]
-                chunk.metadata["file_path"] = clean_path
+                chunk.metadata["file_path"] = raw_path
+
                 chunks.append(chunk)
 
         return chunks
