@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 10:21:36 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/22 10:29:30 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/22 10:55:29 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -65,10 +65,16 @@ class AnswerGenerator:
 
         full_context = "\n---\n".join(context_snippets)
 
-        prompt = f"""You are a helpful coding assistant.
-        Answer the question using ONLY the context provided below.
-        If the context does not contain the answer, say "I don't know based
-        on the context."
+        prompt = f"""You are a precise coding assistant.
+        Answer the user's question using ONLY the information found
+        in the Context below.
+
+        Rules:
+        1. If the context contains the answer, output the
+        answer directly and stop.
+        2. If the context does NOT contain the answer,
+        output EXACTLY: "I don't know based on the context."
+        3. Do NOT combine the answer and the fallback phrase.
 
         Context:
         {full_context}

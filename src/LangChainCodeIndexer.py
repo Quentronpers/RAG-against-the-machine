@@ -6,13 +6,14 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/12 11:43:59 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/22 10:34:58 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/22 11:47:25 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
 import pickle
 import logging
 import os
+from tqdm import tqdm
 from .tools import custom_preprocess
 from typing import Optional
 from langchain_core.documents import Document
@@ -102,7 +103,7 @@ class LangChainCodeIndexer:
         Returns:
             list: A list of chunked Document objects.
         """
-        chunks = []
+        chunks: list[Document] = []
 
         generic_splitter = RecursiveCharacterTextSplitter(
             chunk_size=max_chunk_size,
@@ -110,7 +111,7 @@ class LangChainCodeIndexer:
             add_start_index=True
         )
 
-        for doc in documents:
+        for doc in tqdm(documents, unit="file"):
             language = doc.metadata.get("language", "Unknown")
             current_chunks = []
 
