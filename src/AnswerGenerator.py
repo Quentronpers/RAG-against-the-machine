@@ -6,11 +6,15 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 10:21:36 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/22 09:23:32 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/22 10:29:30 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import (
+    AutoModelForCausalLM,
+    AutoTokenizer,
+    PreTrainedModel,
+    PreTrainedTokenizerBase)
 import logging
 import torch
 
@@ -26,12 +30,14 @@ class AnswerGenerator:
         """
         logging.info(f"Loading model {model_name}...")
         try:
-            self.tokenizer = AutoTokenizer.from_pretrained(model_name)
-            self.model = AutoModelForCausalLM.from_pretrained(
-                model_name,
-                torch_dtype="auto",
-                device_map="auto"
-            )
+            self.tokenizer: PreTrainedTokenizerBase = \
+                AutoTokenizer.from_pretrained(model_name)
+            self.model: PreTrainedModel = \
+                AutoModelForCausalLM.from_pretrained(
+                    model_name,
+                    torch_dtype="auto",
+                    device_map="auto"
+                )
         except OSError as e:
             logging.critical("OSError - Failed to load model "
                              f"files or weights for '{model_name}': {e}")
@@ -87,13 +93,14 @@ class AnswerGenerator:
             generated_ids = self.model.generate(
                 **model_inputs,
                 max_new_tokens=512
-            )
+            )  # type: ignore[operator]
             output_ids = generated_ids[0][len(model_inputs.input_ids[0]):].\
                 tolist()
 
-            content = self.tokenizer.decode(
+            decoded_text = self.tokenizer.decode(
                 output_ids,
-                skip_special_tokens=True).strip("\n")
+                skip_special_tokens=True)
+            content = str(decoded_text).strip("\n")
 
             return content
 

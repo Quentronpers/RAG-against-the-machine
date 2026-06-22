@@ -6,11 +6,11 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 09:40:07 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/18 13:14:45 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/22 10:13:50 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
-from typing import Union
+from typing import Union, Sequence
 import uuid
 from pydantic import BaseModel, Field
 
@@ -47,7 +47,7 @@ class StudentSearchResults(BaseModel):
     Represents the final structured output containing all search results
     and the requested 'k' parameter.
     """
-    search_results: list[MinimalSearchResults]
+    search_results: Sequence[MinimalSearchResults]
     k: int
 
 
@@ -64,7 +64,7 @@ class StudentSearchResultsAndAnswer(StudentSearchResults):
     Represents the final structured output containing search results
     and their generated answers.
     """
-    search_results: list[MinimalAnswer]
+    search_results: Sequence[MinimalAnswer]
 
 
 class UnansweredQuestion(BaseModel):

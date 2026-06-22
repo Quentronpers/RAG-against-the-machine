@@ -7,11 +7,11 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/12 09:05:42 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/18 14:25:18 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/22 10:38:10 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
-import fire
+import fire  # type: ignore[import-untyped]
 from .CLI import RAGCLI
 
 

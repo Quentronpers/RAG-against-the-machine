@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/12 11:43:59 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/18 14:05:37 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/22 10:34:58 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -47,7 +47,7 @@ class LangChainCodeIndexer:
         self.max_chunk_size: int = max_chunk_size
         self.retriever: Optional[BM25Retriever] = None
 
-    def ingest_repository(self):
+    def ingest_repository(self) -> None:
         """
         Executes the full ingestion pipeline: load, chunk, index, and save.
         """
@@ -63,7 +63,7 @@ class LangChainCodeIndexer:
 
         print("== Ingestion finalised ==")
 
-    def _load_documents(self):
+    def _load_documents(self) -> list[Document]:
         """
         Loads documents from the repository,
         applying language-specific parsers.
@@ -92,7 +92,7 @@ class LangChainCodeIndexer:
             return []
 
     def _chunk_documents(self, documents: list[Document],
-                         max_chunk_size: int = 2000) -> list:
+                         max_chunk_size: int = 2000) -> list[Document]:
         """
         Splits the loaded documents into smaller chunks based on syntax.
 
@@ -142,7 +142,7 @@ class LangChainCodeIndexer:
 
         return chunks
 
-    def _build_and_save_bm25(self, chunks: list):
+    def _build_and_save_bm25(self, chunks: list[Document]) -> None:
         """
         Builds the BM25 retriever from the chunked documents
         and saves it to disk.
