@@ -6,11 +6,12 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 09:50:13 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/18 14:15:36 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/22 09:29:08 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
 import os
+from pydantic import ValidationError
 from tqdm import tqdm
 from .tools import check_overlap
 from .LangChainCodeIndexer import LangChainCodeIndexer
@@ -136,8 +137,17 @@ class RAGCLI:
         try:
             with open(dataset_path, "r", encoding="utf-8") as f:
                 dataset = RagDataset.model_validate_json(f.read())
-        except Exception as e:
-            print(f"Error loading dataset: {e}")
+        except FileNotFoundError:
+            print(f"Error: Dataset file not found at {dataset_path}")
+            return
+        except IOError as e:
+            print(f"Error: I/O issue while reading dataset: {e}")
+            return
+        except ValidationError as e:
+            print(f"Error: Schema validation failed for dataset: {e}")
+            return
+        except ValueError as e:
+            print(f"Error: Invalid JSON format: {e}")
             return
 
         retriever = RetrievalSystem(self.index_file_path)
@@ -198,8 +208,18 @@ class RAGCLI:
             with open(student_search_results_path, "r", encoding="utf-8") as f:
                 search_data = StudentSearchResults.\
                     model_validate_json(f.read())
-        except Exception as e:
-            print(f"Error loading search results: {e}")
+        except FileNotFoundError:
+            print("Error: Search results file not found "
+                  f"at {student_search_results_path}")
+            return
+        except IOError as e:
+            print(f"Error: I/O issue while reading search results: {e}")
+            return
+        except ValidationError as e:
+            print(f"Error: Schema validation failed for search results: {e}")
+            return
+        except ValueError as e:
+            print(f"Error: Invalid JSON format: {e}")
             return
 
         print(f"Loaded {len(search_data.search_results)} questions from "
@@ -223,8 +243,15 @@ class RAGCLI:
                         snippet = content[source.first_character_index:source.
                                           last_character_index]
                         context_snippets.append(snippet)
-                except Exception as e:
-                    print(f"Warning: Could not read {source.file_path} - {e}")
+                except FileNotFoundError:
+                    print("Warning: File not found for "
+                          f"source: {source.file_path}")
+                except IOError as e:
+                    print("Warning: I/O error while "
+                          f"reading {source.file_path}: {e}")
+                except UnicodeDecodeError:
+                    print("Warning: Encoding error (not UTF-8) "
+                          f"in {source.file_path}")
 
             final_answer_text = generator.generate_answer(item.question_str,
                                                           context_snippets)
@@ -271,15 +298,35 @@ class RAGCLI:
             with open(student_answer_path, "r", encoding="utf-8") as f:
                 student_data = StudentSearchResults.\
                     model_validate_json(f.read())
-        except Exception as e:
-            print(f"Error loading student results: {e}")
+        except FileNotFoundError:
+            print("Error: Student answer file not found "
+                  f"at {student_answer_path}")
+            return
+        except IOError as e:
+            print(f"Error: I/O issue while reading student answers: {e}")
+            return
+        except ValidationError as e:
+            print(f"Error: Schema validation failed for student answers: {e}")
+            return
+        except ValueError as e:
+            print(f"Error: Invalid JSON format: {e}")
             return
 
         try:
             with open(dataset_path, "r", encoding="utf-8") as f:
                 ground_truth = RagDataset.model_validate_json(f.read())
-        except Exception as e:
-            print(f"Error loading ground truth dataset: {e}")
+        except FileNotFoundError:
+            print(f"Error: Ground truth dataset not found at {dataset_path}")
+            return
+        except IOError as e:
+            print(f"Error: I/O issue while reading ground truth: {e}")
+            return
+        except ValidationError as e:
+            print("Error: Schema validation failed "
+                  f"for ground truth dataset: {e}")
+            return
+        except ValueError as e:
+            print(f"Error: Invalid JSON format: {e}")
             return
 
         truth_dict = {q.question_id: q for q in ground_truth.rag_questions

@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/16 14:53:14 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/18 14:09:08 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/22 09:24:06 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -35,9 +35,12 @@ class RetrievalSystem:
                 self.dbindex = pickle.load(f)
             logging.info(f"Successfully loaded index from {index_path}")
         except FileNotFoundError:
-            logging.error(f"Index file not found at {index_path}")
-        except Exception as e:
-            logging.error(f"Failed to load the index: {e}")
+            logging.error(f"Index file not found at {index_path}. "
+                          "Please run indexing first.")
+        except pickle.UnpicklingError as e:
+            logging.error(f"Corrupted index file (failed to unpickle): {e}")
+        except EOFError:
+            logging.error("Index file is empty.")
 
     def search(self, query: str, k: int = 5) -> list[InternalSearchResult]:
         """
@@ -78,6 +81,9 @@ class RetrievalSystem:
 
             return results
 
-        except Exception as e:
-            logging.error(f"An error occurred during the search: {e}")
+        except ValueError as e:
+            logging.error(f"ValueError during search (e.g., empty query): {e}")
+            return []
+        except AttributeError as e:
+            logging.error(f"AttributeError (Corrupted index metadata): {e}")
             return []

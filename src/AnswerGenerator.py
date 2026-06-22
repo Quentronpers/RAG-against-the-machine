@@ -6,12 +6,13 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 10:21:36 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/18 09:34:08 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/22 09:23:32 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
 from transformers import AutoModelForCausalLM, AutoTokenizer
 import logging
+import torch
 
 
 class AnswerGenerator:
@@ -31,8 +32,14 @@ class AnswerGenerator:
                 torch_dtype="auto",
                 device_map="auto"
             )
-        except Exception as e:
-            logging.error(f"Failed to load the model: {e}")
+        except OSError as e:
+            logging.critical("OSError - Failed to load model "
+                             f"files or weights for '{model_name}': {e}")
+        except ValueError as e:
+            logging.critical(f"ValueError - Invalid model configuration: {e}")
+        except torch.OutOfMemoryError as e:
+            logging.critical("OOM Error - Insufficient memory "
+                             f"to load '{model_name}': {e}")
 
     def generate_answer(self, question: str,
                         context_snippets: list[str]) -> str:
@@ -90,6 +97,14 @@ class AnswerGenerator:
 
             return content
 
-        except Exception as e:
-            logging.error(f"Error during generation: {e}")
-            return "An error occurred during answer generation."
+        except torch.OutOfMemoryError as e:
+            logging.critical(f"OOM Error - GPU/CPU memory is saturated: {e}")
+            return "System error: Insufficient memory to generate an answer."
+        except RuntimeError as e:
+            logging.error("RuntimeError - PyTorch model "
+                          f"execution failed: {e}")
+            return "System error: Model execution failed."
+        except ValueError as e:
+            logging.error("ValueError - Invalid input format "
+                          f"for the tokenizer: {e}")
+            return "System error: Invalid input format."
