@@ -221,3 +221,4 @@ data/output/search_results_and_answer
 data/output/search_results
 data/processed/bm25_index
 data/processed/chunks
+.uv_cache
