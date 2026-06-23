@@ -1,4 +1,5 @@
 
+export UV_CACHE_DIR = .uv_cache
 SRC = src
 
 .PHONY: install run debug clean lint lint-strict
@@ -15,6 +16,7 @@ debug:
 clean:
 	find . -type d -name "__pycache__" -exec rm -rf {} +
 	find . -type d -name ".mypy_cache" -exec rm -rf {} +
+	rm -rf $(UV_CACHE_DIR)
 
 lint:
 	uv run flake8 $(SRC)
