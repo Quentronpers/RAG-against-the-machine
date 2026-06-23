@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 09:40:07 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/22 10:13:50 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/23 11:34:59 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -38,7 +38,7 @@ class MinimalSearchResults(BaseModel):
     Generates a random UUID if no question_id is provided.
     """
     question_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    question_str: str
+    question: str
     retrieved_sources: list[MinimalSource]
 
 

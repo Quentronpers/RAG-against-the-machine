@@ -7,13 +7,13 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/12 09:05:42 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/22 10:47:02 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/23 11:36:02 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
 import sys
 import logging
-import fire  # type: ignore[import-untyped]
+import fire
 from .CLI import RAGCLI
 
 

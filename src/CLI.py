@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 09:50:13 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/23 10:05:08 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/23 11:35:39 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -84,7 +84,7 @@ class RAGCLI:
                 )
 
             single_result = MinimalSearchResults(
-                question_str=query,
+                question=query,
                 retrieved_sources=sources
             )
 
@@ -129,7 +129,7 @@ class RAGCLI:
         final_answer_text = generator.generate_answer(query, snippets_for_llm)
 
         single_result = MinimalAnswer(
-            question_str=query,
+            question=query,
             retrieved_sources=sources,
             answer=final_answer_text
         )
@@ -188,7 +188,7 @@ class RAGCLI:
 
             single_result = MinimalSearchResults(
                 question_id=item.question_id,
-                question_str=item.question,
+                question=item.question,
                 retrieved_sources=sources
             )
             all_search_results.append(single_result)
@@ -271,12 +271,12 @@ class RAGCLI:
                     print("Warning: Encoding error (not UTF-8) "
                           f"in {source.file_path}")
 
-            final_answer_text = generator.generate_answer(item.question_str,
+            final_answer_text = generator.generate_answer(item.question,
                                                           context_snippets)
 
             single_answer = MinimalAnswer(
                 question_id=item.question_id,
-                question_str=item.question_str,
+                question=item.question,
                 retrieved_sources=item.retrieved_sources,
                 answer=final_answer_text
             )

@@ -25,3 +25,14 @@ dependencies = [
     "tree-sitter-languages>=1.10.2",
     "types-tqdm>=4.68.0.20260608",
 ]
+
+[[tool.mypy.overrides]]
+module = [
+    "fire",
+    "tqdm",
+    "langchain.*",
+    "langchain_community.*",
+    "langchain_core.*",
+    "langchain_text_splitters.*"
+]
+ignore_missing_imports = true
