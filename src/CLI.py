@@ -6,17 +6,16 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 09:50:13 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/22 09:29:08 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/23 10:05:08 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
 import os
+import sys
 from pydantic import ValidationError
 from tqdm import tqdm
 from .tools import check_overlap
-from .LangChainCodeIndexer import LangChainCodeIndexer
-from .RetrievalSystem import RetrievalSystem
-from .AnswerGenerator import AnswerGenerator
+# from .RetrievalSystem import RetrievalSystem
 from .models import MinimalSource, MinimalSearchResults, StudentSearchResults
 from .models import MinimalAnswer, StudentSearchResultsAndAnswer, RagDataset
 
@@ -44,6 +43,7 @@ class RAGCLI:
         Args:
             max_chunk_size (int): The maximum character length for chunks.
         """
+        from .LangChainCodeIndexer import LangChainCodeIndexer
         print(f"Starting indexing with max_chunk_size={max_chunk_size}...")
         indexer = LangChainCodeIndexer(self.repo_path,
                                        self.processed_data_dir,
@@ -59,29 +59,41 @@ class RAGCLI:
             query (str): The question to search for in the codebase.
             k (int): Number of snippets to retrieve.
         """
-        retriever = RetrievalSystem(self.index_file_path)
+        from .RetrievalSystem import RetrievalSystem
+        with tqdm(total=3, desc="🔍 Search process",
+                  unit="step",
+                  file=sys.stderr) as pbar:
 
-        raw_results = retriever.search(query, k=k)
+            pbar.set_postfix_str("Loading BM25 index...")
+            retriever = RetrievalSystem(self.index_file_path)
+            pbar.update(1)
 
-        sources: list[MinimalSource] = []
-        for res in raw_results:
-            sources.append(
-                MinimalSource(
-                    file_path=res.file_path,
-                    first_character_index=res.first_character_index,
-                    last_character_index=res.last_character_index
+            pbar.set_postfix_str("Running retrieval...")
+            raw_results = retriever.search(query, k=k)
+            pbar.update(1)
+
+            pbar.set_postfix_str("Formatting output...")
+            sources = []
+            for res in raw_results:
+                sources.append(
+                    MinimalSource(
+                        file_path=res.file_path,
+                        first_character_index=res.first_character_index,
+                        last_character_index=res.last_character_index
+                    )
                 )
+
+            single_result = MinimalSearchResults(
+                question_str=query,
+                retrieved_sources=sources
             )
 
-        single_result = MinimalSearchResults(
-            question_str=query,
-            retrieved_sources=sources
-        )
-
-        final_output = StudentSearchResults(
-            search_results=[single_result],
-            k=k
-        )
+            final_output = StudentSearchResults(
+                search_results=[single_result],
+                k=k
+            )
+            pbar.update(1)
+            pbar.set_postfix_str("Done!")
 
         print(final_output.model_dump_json(indent=2))
 
@@ -94,6 +106,9 @@ class RAGCLI:
             query (str): The question to answer.
             k (int): Number of snippets to retrieve for context.
         """
+        from .AnswerGenerator import AnswerGenerator
+        from .RetrievalSystem import RetrievalSystem
+
         retriever = RetrievalSystem(self.index_file_path)
         raw_results = retriever.search(query, k=k)
 
@@ -134,6 +149,7 @@ class RAGCLI:
         Process multiple questions from a dataset and output search results
         to a file.
         """
+        from .RetrievalSystem import RetrievalSystem
         try:
             with open(dataset_path, "r", encoding="utf-8") as f:
                 dataset = RagDataset.model_validate_json(f.read())
@@ -204,6 +220,8 @@ class RAGCLI:
             containing search results.
             save_directory (str): Directory to save the final answers JSON.
         """
+        from .AnswerGenerator import AnswerGenerator
+
         try:
             with open(student_search_results_path, "r", encoding="utf-8") as f:
                 search_data = StudentSearchResults.\
@@ -382,27 +400,6 @@ class RAGCLI:
 
                 question_score = sources_found / len(expected_sources)
                 total_score += question_score
-
-                # ==========================================
-                # --- LE MOUCHARD DE DEBUG À AJOUTER ICI ---
-                # ==========================================
-                if current_k == 5 and question_score == 0:
-                    print("\n❌ ÉCHEC TOTAL SUR LA QUESTION : "
-                          f"'{student_res.question_str}'")
-
-                    print("\n🎯 CE QUE LA MOULINETTE ATTENDAIT :")
-                    for exp in expected_sources:
-                        print(f"  -> {exp.file_path} (Index: "
-                              f"{exp.first_character_index} à "
-                              f"{exp.last_character_index})")
-
-                    print("\n🤡 CE QUE BM25 A PROPOSÉ (Top 5) :")
-                    for ret in top_k_retrieved:
-                        print(f"  -> {ret.file_path} (Index: "
-                              f"{ret.first_character_index} à "
-                              f"{ret.last_character_index})")
-                    print("-" * 60)
-                # ==========================================
 
             recall_at_k = total_score / len(student_data.search_results)
 
