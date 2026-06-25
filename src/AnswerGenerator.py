@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 10:21:36 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/22 10:55:29 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/25 10:32:00 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -21,12 +21,23 @@ import torch
 
 class AnswerGenerator:
     """
-    Handles loading the local LLM and generating answers based
-    on provided context.
+    LLM-based answer generation from retrieved code snippets.
+
+    Loads a local language model and generates natural language answers
+    to user questions based on provided code context.
     """
     def __init__(self, model_name: str = "Qwen/Qwen3-0.6B"):
         """
-        Initialize the language model and tokenizer.
+        Load and initialize the language model and tokenizer.
+
+        Args:
+            model_name: Hugging Face model identifier (default:
+                "Qwen/Qwen3-0.6B").
+
+        Raises:
+            OSError: If model files cannot be downloaded or loaded.
+            ValueError: If the model configuration is invalid.
+            torch.OutOfMemoryError: If insufficient memory to load the model.
         """
         logging.info(f"Loading model {model_name}...")
         try:
@@ -50,15 +61,19 @@ class AnswerGenerator:
     def generate_answer(self, question: str,
                         context_snippets: list[str]) -> str:
         """
-        Constructs a prompt from the retrieved snippets and queries the LLM.
+        Generate a natural language answer using LLM and retrieved context.
+
+        Constructs a prompt from the retrieved snippets and uses the LLM
+        to generate a grounded answer based only on provided context.
 
         Args:
-            question (str): The user's query.
-            context_snippets (list[str]): A list of code/text blocks retrieved
-            by BM25.
+            question: The user's query or question.
+            context_snippets: List of code/text blocks retrieved by BM25
+                search to use as context for the answer.
 
         Returns:
-            str: The generated answer from the LLM.
+            The generated answer text from the LLM, or an error message
+            if generation fails.
         """
         if not context_snippets:
             return "I don't have enough context to answer this question."

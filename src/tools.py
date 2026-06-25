@@ -23,14 +23,16 @@ STOP_WORDS = {
 
 def custom_preprocess(text: str) -> list[str]:
     """
-    Cleans the input text by removing punctuation, converting to lowercase,
-    and filtering out common stop words to optimize BM25 scoring.
+    Clean and preprocess input text for BM25 indexing.
+
+    Removes punctuation, converts to lowercase, and filters out common
+    stop words to optimize BM25 scoring and search relevance.
 
     Args:
-        text (str): The raw text or query to preprocess.
+        text: The raw text or query to preprocess.
 
     Returns:
-        list[str]: A list of significant tokens for the search index.
+        A list of significant tokens for the search index.
     """
     clean_text = re.sub(r'[^a-zA-Z0-9\s_]', ' ', text.lower())
     return [word for word in clean_text.split() if word not in STOP_WORDS]
@@ -41,7 +43,19 @@ def check_overlap(retrieved_start: int,
                   expected_start: int,
                   expected_end: int) -> bool:
     """
-    Checks if the Intersection over Union (IoU) exceeds 5%.
+    Calculate Intersection over Union (IoU) between two text spans.
+
+    Determines if the overlap between retrieved and expected character
+    ranges exceeds the 5% threshold.
+
+    Args:
+        retrieved_start: The starting character index of the retrieved span.
+        retrieved_end: The ending character index of the retrieved span.
+        expected_start: The starting character index of the expected span.
+        expected_end: The ending character index of the expected span.
+
+    Returns:
+        True if IoU exceeds 5%, False otherwise.
     """
     overlap_start = max(retrieved_start, expected_start)
     overlap_end = min(retrieved_end, expected_end)

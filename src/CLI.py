@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 09:50:13 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/25 09:56:23 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/25 10:32:43 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -21,13 +21,18 @@ from .models import MinimalAnswer, StudentSearchResultsAndAnswer, RagDataset
 
 class RAGCLI:
     """
-    Command-line interface for the RAG against the machine project.
+    Command-line interface for the RAG (Retrieval-Augmented Generation) system.
+
+    Provides CLI methods for indexing code repositories, searching for relevant
+    snippets, generating LLM answers, and evaluating system performance.
     """
 
     def __init__(self) -> None:
         """
-        Initialize default paths for the repository and the index.
-        These paths should match your project structure.
+        Initialize default paths for repository and index locations.
+
+        Sets up project-specific paths that should be adjusted to match
+        your actual directory structure.
         """
         self.repo_path = "data/raw/vllm-0.10.1"
         self.processed_data_dir = "data/processed/"
@@ -37,10 +42,11 @@ class RAGCLI:
 
     def index(self, max_chunk_size: int = 2000) -> None:
         """
-        Index the given repository into a BM25 searchable format.
+        Index a code repository into a searchable BM25 format.
 
         Args:
-            max_chunk_size (int): The maximum character length for chunks.
+            max_chunk_size: Maximum character length for document chunks
+                (default: 2000).
         """
         from .LangChainCodeIndexer import LangChainCodeIndexer
         print(f"Starting indexing with max_chunk_size={max_chunk_size}...")
@@ -51,12 +57,15 @@ class RAGCLI:
 
     def search(self, query: str, k: int = 5) -> None:
         """
-        Search for the most relevant code snippets in the indexed knowledge
-        base. Includes a temporary print control for development.
+        Search for the most relevant code snippets in the
+        indexed knowledge base.
+
+        Retrieves the top-k matching documents and outputs
+        results in JSON format.
 
         Args:
-            query (str): The question to search for in the codebase.
-            k (int): Number of snippets to retrieve.
+            query: The search question or natural language query.
+            k: Number of snippets to retrieve (default: 5).
         """
         from .RetrievalSystem import RetrievalSystem
         with tqdm(total=3, desc="🔍 Search process",
@@ -98,12 +107,14 @@ class RAGCLI:
 
     def answer(self, query: str, k: int = 5) -> None:
         """
-        Retrieve context for a query and generate an LLM answer.
-        Outputs a strict JSON format.
+        Retrieve context snippets and generate an LLM-based answer.
+
+        Combines BM25 retrieval with an LLM to provide natural language
+        answers grounded in the indexed code. Outputs structured JSON.
 
         Args:
-            query (str): The question to answer.
-            k (int): Number of snippets to retrieve for context.
+            query: The question to answer.
+            k: Number of context snippets to retrieve (default: 5).
         """
         from .AnswerGenerator import AnswerGenerator
         from .RetrievalSystem import RetrievalSystem
@@ -145,8 +156,16 @@ class RAGCLI:
                        save_directory: str = "data/output/search_results"
                        ) -> None:
         """
-        Process multiple questions from a dataset and output search results
-        to a file.
+        Process multiple questions from a dataset and save search results.
+
+        Reads questions from a JSON dataset, performs BM25 retrieval for each,
+        and outputs structured results to a file.
+
+        Args:
+            dataset_path: Path to the input JSON dataset file.
+            k: Number of snippets to retrieve per question (default: 5).
+            save_directory: Output directory for results (default:
+                "data/output/search_results").
         """
         from .RetrievalSystem import RetrievalSystem
         try:
@@ -211,13 +230,16 @@ class RAGCLI:
                        save_directory: str =
                        "data/output/search_results_and_answer") -> None:
         """
-        Read search results, reconstruct text context from file indices,
-        and generate LLM answers for the entire dataset.
+        Generate LLM answers for an entire dataset of search results.
+
+        Reads pre-computed search results, reconstructs context from file
+        indices, and generates answers using an LLM for the complete dataset.
 
         Args:
-            student_search_results_path (str): Path to the JSON
-            containing search results.
-            save_directory (str): Directory to save the final answers JSON.
+            student_search_results_path: Path to JSON file containing search
+                results with source metadata.
+            save_directory: Output directory for final answers (default:
+                "data/output/search_results_and_answer").
         """
         from .AnswerGenerator import AnswerGenerator
 
@@ -300,16 +322,19 @@ class RAGCLI:
                  k: int = 10,
                  max_context_length: int = 2000) -> None:
         """
-        Evaluate search results against ground truth
-        annotations using Recall@k.
+        Evaluate search results against ground truth using Recall@k metrics.
+
+        Compares student-generated search results with annotated
+        correct sources and computes recall metrics at various k
+        values (1, 3, 5, 10).
 
         Args:
-            student_answer_path (str): Path to the generated search
-            results JSON.
-            dataset_path (str): Path to the ground truth
-            AnsweredQuestions JSON.
-            k (int): The k value to evaluate up to.
-            max_context_length (int): Maximum chunk size used.
+            student_answer_path: Path to JSON file with student search results.
+            dataset_path: Path to ground truth JSON dataset with correct
+            sources.
+            k: Maximum k value for evaluation (default: 10).
+            max_context_length: Maximum acceptable chunk size in characters
+                (default: 2000).
         """
         try:
             with open(student_answer_path, "r", encoding="utf-8") as f:

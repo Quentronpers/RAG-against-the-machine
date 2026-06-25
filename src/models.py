@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 09:40:07 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/23 11:34:59 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/25 10:32:55 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -16,6 +16,8 @@ from pydantic import BaseModel, Field
 
 
 class InternalSearchResult(BaseModel):
+    """Internal representation of a single search result with text
+    span metadata."""
     file_path: str
     first_character_index: int
     last_character_index: int
@@ -24,8 +26,10 @@ class InternalSearchResult(BaseModel):
 
 class MinimalSource(BaseModel):
     """
-    Represents a minimal source of information retrieved from
-    the knowledge base.
+    Minimal representation of a source document location.
+
+    Contains file path and character index bounds for a retrieved text span
+    from the knowledge base.
     """
     file_path: str
     first_character_index: int
@@ -34,8 +38,10 @@ class MinimalSource(BaseModel):
 
 class MinimalSearchResults(BaseModel):
     """
-    Represents the search results for a single question.
-    Generates a random UUID if no question_id is provided.
+    Search results for a single question with retrieved sources.
+
+    Generates a random UUID for question_id if not provided to ensure
+    unique identification across datasets.
     """
     question_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     question: str
@@ -44,8 +50,10 @@ class MinimalSearchResults(BaseModel):
 
 class StudentSearchResults(BaseModel):
     """
-    Represents the final structured output containing all search results
-    and the requested 'k' parameter.
+    Final structured output containing search results and metadata.
+
+    Wraps multiple MinimalSearchResults objects along with the requested
+    k parameter for result count tracking.
     """
     search_results: Sequence[MinimalSearchResults]
     k: int
@@ -53,31 +61,35 @@ class StudentSearchResults(BaseModel):
 
 class MinimalAnswer(MinimalSearchResults):
     """
-    Extends MinimalSearchResults to include the
-    generated natural language answer.
+    Search results extended with a generated natural language answer.
+
+    Extends MinimalSearchResults to include the LLM-generated response
+    to the user's question.
     """
     answer: str
 
 
 class StudentSearchResultsAndAnswer(StudentSearchResults):
     """
-    Represents the final structured output containing search results
-    and their generated answers.
+    Final output combining search results with their corresponding answers.
+
+    Wraps multiple MinimalAnswer objects containing both retrieved sources
+    and LLM-generated answers for each question.
     """
     search_results: Sequence[MinimalAnswer]
 
 
 class UnansweredQuestion(BaseModel):
-    """
-    Represents a question without an answer yet.
-    """
+    """Question without an answer yet (for dataset input)."""
     question_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     question: str
 
 
 class AnsweredQuestion(UnansweredQuestion):
     """
-    Represents a question that already has sources and an answer.
+    Question with ground-truth sources and answer annotations.
+
+    Used for evaluation purposes to compare against system-generated results.
     """
     sources: list[MinimalSource]
     answer: str
@@ -85,6 +97,9 @@ class AnsweredQuestion(UnansweredQuestion):
 
 class RagDataset(BaseModel):
     """
-    Represents a dataset of RAG questions (answered or unanswered).
+    Dataset container for RAG evaluation questions.
+
+    Holds a collection of both answered and unanswered questions for
+    processing through the RAG pipeline.
     """
     rag_questions: list[Union[AnsweredQuestion, UnansweredQuestion]]

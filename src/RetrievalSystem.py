@@ -20,13 +20,23 @@ from .models import InternalSearchResult
 
 class RetrievalSystem:
     """
-    Système de recherche pour récupérer les snippets pertinents
-    à partir de l'index BM25 sauvegardé.
+    BM25-based retrieval system for fetching relevant code snippets.
+
+    Loads and manages a pre-built BM25 index to retrieve the most
+    relevant document chunks matching user queries.
     """
 
     def __init__(self, index_path: str):
         """
-        Charge l'index BM25 depuis le disque.
+        Load a pre-built BM25 index from disk.
+
+        Args:
+            index_path: Path to the pickled BM25 index file.
+
+        Raises:
+            FileNotFoundError: If the index file does not exist.
+            pickle.UnpicklingError: If the index file is corrupted.
+            EOFError: If the index file is empty.
         """
         self.dbindex: Optional[BM25Retriever] = None
 
@@ -44,15 +54,15 @@ class RetrievalSystem:
 
     def search(self, query: str, k: int = 5) -> list[InternalSearchResult]:
         """
-        Recherche les k fragments les plus pertinents pour une requête donnée.
+        Retrieve the top-k most relevant document chunks for a query.
 
         Args:
-            query (str): La question de l'utilisateur.
-            k (int): Nombre de résultats à retourner.
+            query: The search query or user question.
+            k: Number of results to return (default: 5).
 
         Returns:
-            list[dict]: Liste de dictionnaires contenant le chemin du fichier,
-                        les indices (first/last character) et le contenu.
+            A list of InternalSearchResult objects containing file path,
+            character indices, and snippet content for each match.
         """
         if self.dbindex is None:
             logging.error("Cannot perform search: Index is not loaded.")

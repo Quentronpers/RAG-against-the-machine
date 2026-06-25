@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/12 11:43:59 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/22 11:47:25 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/25 10:32:50 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -25,23 +25,23 @@ from langchain_community.retrievers import BM25Retriever
 
 class LangChainCodeIndexer:
     """
-    Handles the ingestion and retrieval of a code repository using
-    LangChain and BM25.
+    End-to-end code repository indexing using LangChain and BM25.
 
-    This class provides a pipeline to load code files, split them using
-    language-aware chunking, build a BM25 index in memory,
-    and persist it to disk.
+    Provides a complete pipeline to load code files with language-aware
+    parsing, split them into semantically meaningful chunks, build a BM25
+    full-text index, and persist it to disk for later retrieval.
     """
     def __init__(self, repo_path: str,
                  save_dir: str,
                  max_chunk_size: int = 2000) -> None:
         """
-        Initializes the indexer with repository and index paths.
+        Initialize the indexer with repository and output paths.
 
         Args:
-            repo_path (str): The root directory path of the code repository.
-            index_save_path (str): The file path where the BM25 index (pickle)
-            will be saved.
+            repo_path: Root directory path of the code repository to index.
+            save_dir: Directory where the index and chunks will be saved.
+            max_chunk_size: Maximum character length for document chunks
+                (default: 2000).
         """
         self.repo_path: str = repo_path
         self.save_dir: str = save_dir
@@ -50,7 +50,10 @@ class LangChainCodeIndexer:
 
     def ingest_repository(self) -> None:
         """
-        Executes the full ingestion pipeline: load, chunk, index, and save.
+        Execute the complete ingestion pipeline: load, chunk, index, and save.
+
+        Orchestrates all steps of the indexing process from document loading
+        through final persistence to disk.
         """
         print("1. Loading documents...")
         documents: list[Document] = self._load_documents()
@@ -66,12 +69,14 @@ class LangChainCodeIndexer:
 
     def _load_documents(self) -> list[Document]:
         """
-        Loads documents from the repository,
-        applying language-specific parsers.
+        Load documents from the repository with language-specific parsing.
+
+        Filters files by allowed extensions (.py, .md, .txt) and applies
+        LangChain's language-specific parsers for accurate content extraction.
 
         Returns:
-            list: A list of LangChain Document
-            objects containing text and metadata.
+            A list of LangChain Document objects with text
+            content and metadata.
         """
         allowed_extensions = [
             ".py", ".md", ".txt"
@@ -95,13 +100,18 @@ class LangChainCodeIndexer:
     def _chunk_documents(self, documents: list[Document],
                          max_chunk_size: int = 2000) -> list[Document]:
         """
-        Splits the loaded documents into smaller chunks based on syntax.
+        Split documents into semantically meaningful chunks.
+
+        Uses language-aware RecursiveCharacterTextSplitter when possible,
+        falling back to generic splitting for unknown languages. Preserves
+        character index metadata for later source attribution.
 
         Args:
-            documents (list): The list of raw Document objects.
+            documents: List of raw Document objects to chunk.
+            max_chunk_size: Maximum character length per chunk (default: 2000).
 
         Returns:
-            list: A list of chunked Document objects.
+            A list of chunked Document objects with start/end indices.
         """
         chunks: list[Document] = []
 
@@ -145,11 +155,13 @@ class LangChainCodeIndexer:
 
     def _build_and_save_bm25(self, chunks: list[Document]) -> None:
         """
-        Builds the BM25 retriever from the chunked documents
-        and saves it to disk.
+        Build BM25 index from chunks and persist to disk.
+
+        Creates a BM25Retriever with custom preprocessing and saves both
+        the index and raw chunks to separate pickle files for later loading.
 
         Args:
-            chunks (list): The list of chunked Document objects.
+            chunks: List of chunked Document objects to index.
         """
         if not chunks:
             logging.warning("No chunks provided to build the index.")

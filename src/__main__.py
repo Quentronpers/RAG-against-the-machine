@@ -7,7 +7,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/12 09:05:42 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/23 11:36:02 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/25 10:32:13 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -18,6 +18,12 @@ from .CLI import RAGCLI
 
 
 def main() -> None:
+    """
+    Entry point for the RAG system command-line interface.
+
+    Initializes the CLI and handles exceptions gracefully, providing
+    appropriate exit codes and error messages.
+    """
     try:
         fire.Fire(RAGCLI)
 
