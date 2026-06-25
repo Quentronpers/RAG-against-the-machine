@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 09:50:13 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/25 10:32:43 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/25 12:59:58 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -49,6 +49,16 @@ class RAGCLI:
                 (default: 2000).
         """
         from .LangChainCodeIndexer import LangChainCodeIndexer
+
+        if not isinstance(max_chunk_size, int):
+            print("Error: max_chunk_size must be an integer, "
+                  f"got {type(max_chunk_size).__name__}", file=sys.stderr)
+            sys.exit(1)
+        if max_chunk_size <= 0:
+            print("Error: max_chunk_size must be greater than 0, "
+                  f"got {max_chunk_size}", file=sys.stderr)
+            sys.exit(1)
+
         print(f"Starting indexing with max_chunk_size={max_chunk_size}...")
         indexer = LangChainCodeIndexer(self.repo_path,
                                        self.processed_data_dir,

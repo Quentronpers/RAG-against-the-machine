@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 10:21:36 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/25 10:32:00 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/25 12:59:35 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -80,22 +80,17 @@ class AnswerGenerator:
 
         full_context = "\n---\n".join(context_snippets)
 
-        prompt = f"""You are a precise coding assistant.
-        Answer the user's question using ONLY the information found
-        in the Context below.
-
-        Rules:
-        1. If the context contains the answer, output the
-        answer directly and stop.
-        2. If the context does NOT contain the answer,
-        output EXACTLY: "I don't know based on the context."
-        3. Do NOT combine the answer and the fallback phrase.
-
-        Context:
-        {full_context}
-
-        Question: {question}
-        Answer:"""
+        prompt = ("You are a strict technical assistant. Read the "
+                  "documentation"
+                  " snippets below to answer the user's question. "
+                  "Pay close attention to bash commands, code blocks, "
+                  "and CLI arguments as they often contain the answer. "
+                  "Synthesize the answer concisely. If the information is "
+                  "missing, reply exactly: 'I don't know based "
+                  "on the context.'\n\n"
+                  f"Context:\n{full_context}\n\n"
+                  f"Question: {question}\n\n"
+                  "Answer:")
 
         try:
             messages = [
@@ -113,7 +108,8 @@ class AnswerGenerator:
 
             generated_ids = self.model.generate(
                 **model_inputs,
-                max_new_tokens=512
+                max_new_tokens=512,
+                do_sample=False
             )  # type: ignore[operator]
             output_ids = generated_ids[0][len(model_inputs.input_ids[0]):].\
                 tolist()

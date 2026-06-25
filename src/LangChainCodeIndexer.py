@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/12 11:43:59 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/25 10:32:50 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/25 12:41:45 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -117,7 +117,7 @@ class LangChainCodeIndexer:
 
         generic_splitter = RecursiveCharacterTextSplitter(
             chunk_size=max_chunk_size,
-            chunk_overlap=150,
+            chunk_overlap=400,
             add_start_index=True
         )
 
