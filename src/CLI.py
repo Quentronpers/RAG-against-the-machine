@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 09:50:13 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/23 11:35:39 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/25 09:56:23 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -15,7 +15,6 @@ import sys
 from pydantic import ValidationError
 from tqdm import tqdm
 from .tools import check_overlap
-# from .RetrievalSystem import RetrievalSystem
 from .models import MinimalSource, MinimalSearchResults, StudentSearchResults
 from .models import MinimalAnswer, StudentSearchResultsAndAnswer, RagDataset
 
