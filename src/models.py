@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 09:40:07 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/25 10:32:55 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/26 08:49:52 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -44,7 +44,7 @@ class MinimalSearchResults(BaseModel):
     unique identification across datasets.
     """
     question_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    question: str
+    question_str: str
     retrieved_sources: list[MinimalSource]
 
 

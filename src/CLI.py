@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 09:50:13 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/25 12:59:58 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/26 08:51:37 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -102,7 +102,7 @@ class RAGCLI:
                 )
 
             single_result = MinimalSearchResults(
-                question=query,
+                question_str=query,
                 retrieved_sources=sources
             )
 
@@ -149,7 +149,7 @@ class RAGCLI:
         final_answer_text = generator.generate_answer(query, snippets_for_llm)
 
         single_result = MinimalAnswer(
-            question=query,
+            question_str=query,
             retrieved_sources=sources,
             answer=final_answer_text
         )
@@ -216,7 +216,7 @@ class RAGCLI:
 
             single_result = MinimalSearchResults(
                 question_id=item.question_id,
-                question=item.question,
+                question_str=item.question,
                 retrieved_sources=sources
             )
             all_search_results.append(single_result)
