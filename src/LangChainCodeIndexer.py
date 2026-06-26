@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/12 11:43:59 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/26 09:32:05 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/26 11:55:49 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -17,9 +17,7 @@ from tqdm import tqdm
 from .tools import custom_preprocess
 from typing import Optional
 from langchain_core.documents import Document
-from langchain_community.document_loaders.generic import GenericLoader
-from langchain_community.document_loaders.parsers import LanguageParser
-from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter, Language
 from langchain_community.retrievers import BM25Retriever
 
 
@@ -78,24 +76,40 @@ class LangChainCodeIndexer:
             A list of LangChain Document objects with text
             content and metadata.
         """
-        allowed_extensions = [
-            ".py", ".md", ".txt"
-            ]
+        allowed_extensions = {".py", ".md", ".txt"}
+        documents: list[Document] = []
+        lang_map = {
+            ".py": Language.PYTHON,
+            ".md": Language.MARKDOWN
+        }
 
-        try:
-            loader = GenericLoader.from_filesystem(
-                path=self.repo_path,
-                show_progress=True,
-                glob="**/*",
-                suffixes=allowed_extensions,
-                parser=LanguageParser()
-            )
-            documents: list[Document] = loader.load()
-            print(f"Loading complet : {len(documents)} valid files found.")
-            return documents
-        except Exception as e:
-            logging.error(f"Failed to load documents: {e}")
-            return []
+        valid_file_paths = []
+        for root, _, files in os.walk(self.repo_path):
+            for file in files:
+                ext = os.path.splitext(file)[1].lower()
+                if ext in allowed_extensions:
+                    valid_file_paths.append(os.path.join(root, file))
+
+        for file_path in tqdm(valid_file_paths, desc="Loading files",
+                              unit="file"):
+            ext = os.path.splitext(file_path)[1].lower()
+            try:
+                with open(file_path, "r", encoding="utf-8") as f:
+                    content = f.read()
+
+                language = lang_map.get(ext, "Unknown")
+
+                doc = Document(
+                    page_content=content,
+                    metadata={"source": file_path, "language": language}
+                )
+                documents.append(doc)
+            except UnicodeDecodeError:
+                pass
+            except Exception as e:
+                logging.debug(f"Skipped {file_path}: {e}")
+
+        return documents
 
     def _chunk_documents(self, documents: list[Document],
                          max_chunk_size: int = 2000) -> list[Document]:
@@ -148,6 +162,9 @@ class LangChainCodeIndexer:
                     start_idx + len(chunk.page_content)
                 raw_path = chunk.metadata.get("source", "Unknown")
                 chunk.metadata["file_path"] = raw_path
+                filename = os.path.basename(raw_path)
+                chunk.page_content = (f"File: {filename} Path: {raw_path}"
+                                      f"\n\n{chunk.page_content}")
 
                 chunks.append(chunk)
 

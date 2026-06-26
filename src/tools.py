@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/18 08:54:57 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/18 14:04:36 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/26 11:31:26 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -17,7 +17,7 @@ STOP_WORDS = {
     "how", "to", "what", "is", "a", "the", "in", "of", "and", "for", "do",
     "can", "does", "are", "when", "using", "from", "on", "you", "my", "i",
     "it", "with", "as", "at", "by", "this", "that", "which", "or", "be",
-    "an", "between", "method"
+    "an", "between", "method", "def", "class", "return", "self", "import"
 }
 
 
@@ -34,8 +34,23 @@ def custom_preprocess(text: str) -> list[str]:
     Returns:
         A list of significant tokens for the search index.
     """
-    clean_text = re.sub(r'[^a-zA-Z0-9\s_]', ' ', text.lower())
-    return [word for word in clean_text.split() if word not in STOP_WORDS]
+    tokens = []
+
+    spaced_text = re.sub(r'([a-z])([A-Z])', r'\1 \2', text)
+    raw_words = re.findall(r'[a-zA-Z0-9_]+', spaced_text)
+    for word in raw_words:
+        word_lower = word.lower()
+        if word_lower in STOP_WORDS or len(word_lower) < 2:
+            continue
+
+        tokens.append(word_lower)
+
+        if '_' in word_lower:
+            sub_parts = word_lower.split('_')
+            tokens.extend([p for p in sub_parts if p
+                           not in STOP_WORDS and len(p) > 1])
+
+    return tokens
 
 
 def check_overlap(retrieved_start: int,
