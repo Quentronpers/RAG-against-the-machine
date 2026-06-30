@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/12 11:43:59 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/26 11:55:49 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/30 07:26:19 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -106,8 +106,8 @@ class LangChainCodeIndexer:
                 documents.append(doc)
             except UnicodeDecodeError:
                 pass
-            except Exception as e:
-                logging.debug(f"Skipped {file_path}: {e}")
+            except OSError as e:
+                logging.debug(f"Skipped {file_path} due to OS error: {e}")
 
         return documents
 
@@ -205,7 +205,10 @@ class LangChainCodeIndexer:
                 pickle.dump(self.retriever, f)
             logging.info(f"Successfully saved BM25 index to {index_path}")
 
-        except IOError as e:
-            logging.error(f"Failed to write files to disk: {e}")
-        except Exception as e:
-            logging.error(f"Unexpected error during saving: {e}")
+        except OSError as e:
+            logging.error(f"Failed to write files or create directories: {e}")
+        except pickle.PicklingError as e:
+            logging.error(f"Failed to serialize index or chunks: {e}")
+        except ValueError as e:
+            logging.error("Invalid parameters provided to BM25 "
+                          f"or pickle: {e}")

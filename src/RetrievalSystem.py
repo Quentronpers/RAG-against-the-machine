@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/16 14:53:14 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/22 09:24:06 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/30 07:21:28 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -81,7 +81,7 @@ class RetrievalSystem:
                     file_path=str(doc.metadata.get("file_path", "Unknown")),
                     first_character_index=int(doc.metadata
                                               .get("first_character_index",
-                                                   0)),
+                                                   0) or 0),
                     last_character_index=int(doc.metadata
                                              .get("last_character_index",
                                                   0)),
