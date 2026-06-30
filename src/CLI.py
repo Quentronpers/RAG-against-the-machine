@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 09:50:13 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/26 08:51:37 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/30 09:25:36 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -202,7 +202,7 @@ class RAGCLI:
 
         for item in tqdm(dataset.rag_questions, desc="Searching context",
                          unit="q"):
-            raw_results = retriever.search(item.question, k=k)
+            raw_results = retriever.search(item.question_str, k=k)
 
             sources: list[MinimalSource] = []
             for res in raw_results:
@@ -216,7 +216,7 @@ class RAGCLI:
 
             single_result = MinimalSearchResults(
                 question_id=item.question_id,
-                question_str=item.question,
+                question_str=item.question_str,
                 retrieved_sources=sources
             )
             all_search_results.append(single_result)
@@ -302,12 +302,12 @@ class RAGCLI:
                     print("Warning: Encoding error (not UTF-8) "
                           f"in {source.file_path}")
 
-            final_answer_text = generator.generate_answer(item.question,
+            final_answer_text = generator.generate_answer(item.question_str,
                                                           context_snippets)
 
             single_answer = MinimalAnswer(
                 question_id=item.question_id,
-                question=item.question,
+                question_str=item.question_str,
                 retrieved_sources=item.retrieved_sources,
                 answer=final_answer_text
             )

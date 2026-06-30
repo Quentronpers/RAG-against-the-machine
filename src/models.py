@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 09:40:07 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/26 08:49:52 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/30 10:47:07 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -44,8 +44,11 @@ class MinimalSearchResults(BaseModel):
     unique identification across datasets.
     """
     question_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    question_str: str
+    question_str: str = Field(..., alias="question")
     retrieved_sources: list[MinimalSource]
+
+    class Config:
+        populate_by_name = True
 
 
 class StudentSearchResults(BaseModel):
@@ -82,7 +85,10 @@ class StudentSearchResultsAndAnswer(StudentSearchResults):
 class UnansweredQuestion(BaseModel):
     """Question without an answer yet (for dataset input)."""
     question_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    question: str
+    question_str: str = Field(..., alias="question")
+
+    class Config:
+        populate_by_name = True
 
 
 class AnsweredQuestion(UnansweredQuestion):
