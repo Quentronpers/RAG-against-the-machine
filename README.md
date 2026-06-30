@@ -17,7 +17,7 @@ Clone the repository and install the dependencies using the provided Makefile:
 make install
 ```
 
-### Execution
+### Example usage
 You can run the different pipeline steps using the CLI interface.
 
 **1. Indexing the knowledge base:**
@@ -63,6 +63,26 @@ By implementing custom preprocessing and exact path tracking, the retrieval syst
 - **Recall@10**: 91.0%
 
 Answer generation is robust, and cold-start latency remains well under the 60 seconds limit thanks to efficient model loading and strict `torch.OutOfMemoryError` handling.
+
+## Modules & Dependencies
+
+This project relies on a carefully selected stack of Python standard libraries and external packages to ensure robust data validation, efficient retrieval, and seamless AI generation.
+
+### Standard Library
+* **`os` & `sys`**: Used for operating system interactions, managing file/directory paths, and handling terminal standard streams and exit codes safely.
+* **`pickle`**: Essential for serializing and deserializing the BM25 retrieval index, allowing the system to save its state locally and reload it instantly without recalculating.
+* **`logging`**: Implemented across the pipeline to track execution steps and gracefully intercept critical errors (such as Out-Of-Memory exceptions) without polluting the standard output required for JSON evaluation.
+* **`re`**: Used for Regular Expressions, specifically to power the custom text preprocessing engine that intelligently tokenizes `snake_case` and `CamelCase` code structures.
+* **`uuid`**: Used to generate unique universal identifiers for questions being parsed through the dataset input models.
+* **`typing`**: Utilized extensively (`Optional`, `Union`, `Sequence`) to enforce static type hinting, ensuring a predictable and type-safe codebase.
+
+### Third-Party Libraries
+* **`pydantic`**: The core of the data validation layer. Used to define strict, type-safe schemas for all inputs and outputs, ensuring the final JSON precisely matches the evaluator's requirements.
+* **`langchain` (`langchain_core`, `langchain_text_splitters`, `langchain_community`)**: The backbone of the RAG ingestion and retrieval system. It provides the `RecursiveCharacterTextSplitter` for intelligent, language-aware code chunking, and the `BM25Retriever` for the sparse lexical search.
+* **`transformers` (Hugging Face)**: Used to download, initialize, and interact with the local Large Language Model (`Qwen/Qwen3-0.6B`). It handles the tokenization of the prompt and the generation of the contextualized answer.
+* **`torch` (PyTorch)**: The underlying deep learning framework required by `transformers` to execute the LLM on local hardware, enabling tensor computations and GPU/CPU memory management.
+* **`fire` (Python Fire)**: A library used to automatically and cleanly generate the comprehensive Command-Line Interface (CLI) directly from the `RAGCLI` class.
+* **`tqdm`**: Provides the fluid, interactive progress bars seen in the terminal during long-running operations like document chunking and dataset answering.
 
 ## Design Decisions
 - **`pickle` vs `ChromaDB`**: Although ChromaDB is recommended in the subject for *Semantic Embeddings* (Bonus), the mandatory part requires BM25 or TF-IDF. Since BM25 relies on a sparse lexical matrix rather than dense vectors, `pickle` was chosen as the optimal and native way to serialize the LangChain `BM25Retriever` state locally.

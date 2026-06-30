@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 10:21:36 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/25 12:59:35 by qdecross           ###   ########.fr      #
+#   Updated: 2026/06/30 09:01:24 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -118,6 +118,11 @@ class AnswerGenerator:
                 output_ids,
                 skip_special_tokens=True)
             content = str(decoded_text).strip("\n")
+
+            fallback = "I don't know based on the context."
+
+            if content != fallback and fallback in content:
+                content = content.replace(fallback, "").strip()
 
             return content
 
