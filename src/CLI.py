@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 09:50:13 by qdecross            #+#    #+#            #
-#   Updated: 2026/06/30 09:25:36 by qdecross           ###   ########.fr      #
+#   Updated: 2026/07/01 13:14:03 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -101,9 +101,8 @@ class RAGCLI:
                     )
                 )
 
-            single_result = MinimalSearchResults(
-                question_str=query,
-                retrieved_sources=sources
+            single_result = MinimalSearchResults.model_validate(
+                {"question": query, "retrieved_sources": sources}
             )
 
             final_output = StudentSearchResults(
@@ -148,10 +147,10 @@ class RAGCLI:
         generator = AnswerGenerator()
         final_answer_text = generator.generate_answer(query, snippets_for_llm)
 
-        single_result = MinimalAnswer(
-            question_str=query,
-            retrieved_sources=sources,
-            answer=final_answer_text
+        single_result = MinimalAnswer.model_validate(
+              {"question": query,
+               "retrieved_sources": sources,
+               "answer": final_answer_text}
         )
 
         final_output = StudentSearchResultsAndAnswer(
@@ -214,10 +213,10 @@ class RAGCLI:
                     )
                 )
 
-            single_result = MinimalSearchResults(
-                question_id=item.question_id,
-                question_str=item.question_str,
-                retrieved_sources=sources
+            single_result = MinimalSearchResults.model_validate(
+                {"question_id": item.question_id,
+                 "question": item.question_str,
+                 "retrieved_sources": sources}
             )
             all_search_results.append(single_result)
 
@@ -305,11 +304,11 @@ class RAGCLI:
             final_answer_text = generator.generate_answer(item.question_str,
                                                           context_snippets)
 
-            single_answer = MinimalAnswer(
-                question_id=item.question_id,
-                question_str=item.question_str,
-                retrieved_sources=item.retrieved_sources,
-                answer=final_answer_text
+            single_answer = MinimalAnswer.model_validate(
+                  {"question_id": item.question_id,
+                   "question": item.question_str,
+                   "retrieved_sources": item.retrieved_sources,
+                   "answer": final_answer_text}
             )
             all_answers.append(single_answer)
 
