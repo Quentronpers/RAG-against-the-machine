@@ -6,7 +6,7 @@
 #   By: qdecross <qdecross@student.42lyon.fr>        +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/06/17 09:50:13 by qdecross            #+#    #+#            #
-#   Updated: 2026/07/06 08:54:09 by qdecross           ###   ########.fr      #
+#   Updated: 2026/07/06 09:13:44 by qdecross           ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -54,8 +54,8 @@ class RAGCLI:
             print("Error: max_chunk_size must be an integer, "
                   f"got {type(max_chunk_size).__name__}", file=sys.stderr)
             sys.exit(1)
-        if max_chunk_size <= 1 and max_chunk_size > 2000:
-            print("Error: max_chunk_size must be > than 1 and <= 2000, "
+        if max_chunk_size <= 10 or max_chunk_size > 2000:
+            print("Error: max_chunk_size must be > than 10 and <= 2000, "
                   f"got {max_chunk_size}", file=sys.stderr)
             sys.exit(1)
 
