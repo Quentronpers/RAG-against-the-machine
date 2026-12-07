@@ -12,9 +12,10 @@
 - `uv` package manager
 
 ### Installation
-Clone the repository and install the dependencies using the provided Makefile:
+Clone the repository, install the dependencies, then download the vLLM 0.10.1 source code that the system indexes (into `data/raw/vllm-0.10.1`):
 ```bash
 make install
+make download
 ```
 
 ### Example usage

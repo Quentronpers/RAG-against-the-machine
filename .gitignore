@@ -223,3 +223,4 @@ data/processed/bm25_index
 data/processed/chunks
 data/datasets
 .uv_cache
+data/raw

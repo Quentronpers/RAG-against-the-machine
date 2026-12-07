@@ -1,10 +1,16 @@
 export UV_CACHE_DIR = .uv_cache
 SRC = src
 
-.PHONY: install run debug clean fclean re lint lint-strict
+.PHONY: install download run debug clean fclean re lint lint-strict
 
 install:
 	uv sync
+
+VLLM_VERSION = 0.10.1
+
+download:
+	mkdir -p data/raw
+	curl -L https://github.com/vllm-project/vllm/archive/refs/tags/v$(VLLM_VERSION).tar.gz | tar -xz -C data/raw
 
 run:
 	uv run python -m $(SRC) $(ARGS)
